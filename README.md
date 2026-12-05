@@ -266,36 +266,18 @@ esp32:
 
     components:
       - name: tesla-ble
-        source: https://github.com/darek-margas/tesla-ble.git
-        ref: v2026.10.14  # our library: v5.2.0 + low power, keep accessory power, guest mode, overheat temperature, scheduled departure, media, wake fix, crash fix, log level, verified responses, upstream session/buffer/key fixes, pending command count, stricter sessions (roll back: v2026.10.13)
+        source: https://github.com/davidcoulson/tesla-ble.git
+        ref: v6-idf6  # yoziru/tesla-ble v6.5.0 + PSA crypto (yoziru#129, for ESP-IDF 6) + discard_partial_frame()
 ```
 
 ### Tesla BLE library
 
-The library is built from [darek-margas/tesla-ble](https://github.com/darek-margas/tesla-ble), an independent library derived from [yoziru/tesla-ble](https://github.com/yoziru/tesla-ble) v5.2.0. It keeps the v5 API with PSA crypto and takes upstream fixes selectively (upstream moved to a new v6 API):
+The library is [yoziru/tesla-ble](https://github.com/yoziru/tesla-ble) v6 (6.5.0), which already has every command this component uses (guest mode, overheat temperature, scheduled departure, media, low power, keep accessory power, `pending_command_count()`, verified responses, compile-time log level). Until upstream merges them, the branch `v6-idf6` of [davidcoulson/tesla-ble](https://github.com/davidcoulson/tesla-ble) adds:
 
-- branch `main` mirrors upstream (synced with GitHub's *Sync fork*);
-- branch `multicar` (default) = `main` + the commands this component needs that upstream does not have yet: guest mode, cabin overheat protection temperature, scheduled departure, media volume and the media state read (low power mode and keep accessory power come from upstream `main`);
-- releases are tagged `vYYYY.M.N` (year, month, a counting release number; `v2026.10.12` on), created by its release workflow after its tests pass; before that they were `v5.2.0-dm.1` to `v5.2.0-dm.10`.
+- the PSA crypto port ([yoziru/tesla-ble#129](https://github.com/yoziru/tesla-ble/pull/129)), needed to build on ESP-IDF 6 / Mbed TLS 4, with a fix for empty AES-GCM payloads;
+- `Vehicle::discard_partial_frame()`, used when one car hands the radio to the next.
 
-| `ref` | Contents |
-|---|---|
-| `v2026.10.14` | current: everything below + a late answer to a superseded session request is ignored instead of failing the new one |
-| `v2026.10.13` | everything below + stricter session handling (stale session answers ignored, request renewed), late faults during the retry backoff handled, decoded replies dropped on disconnect |
-| `v2026.10.12` | everything below + `pending_command_count()`, so a car keeps its BLE turn while a command still waits for its reply; releases now tagged by date |
-| `v5.2.0-dm.10` | everything below + upstream fixes: a stuck session request completes its command once, message buffers sized for the largest message, last request kept per domain, Regenerate key drops old sessions |
-| `v5.2.0-dm.9` | everything below + a late reply from the car logs at DEBUG, not as a warning; tests also run against Mbed TLS 4 |
-| `v5.2.0-dm.8` | everything below + responses from the car are authenticated (their tag was never checked before), crypto on the PSA API (needs ESP-IDF 5.3+) |
-| `v5.2.0-dm.7` | everything below + compile-time log level (library messages above the ESPHome logger level take no flash) and the ESP32-C5 target |
-| `v5.2.0-dm.6` | everything below + an unanswered session request is resent every second (fixes the first command after a wake failing after 25 s, a dm.4 regression) |
-| `v5.2.0-dm.5` | everything below + fix for a crash (abort) from a heap allocation on every loop |
-| `v5.2.0-dm.4` | everything below + one session request per wake (first command after a wake no longer takes ~8 s) and identical resends (a lost reply no longer runs a toggle twice) |
-| `v5.2.0-dm.3` | everything below + media controls and media state (artist, title) |
-| `v5.2.0-dm.2` | everything below + scheduled departure |
-| `v5.2.0-dm.1` | guest mode, overheat temperature, low power, keep accessory power |
-| `v5.2.0` | upstream release (the new controls fail to build with it) |
-
-**If your own YAML declares the `tesla-ble` component** (as in the example above), set `source` to the library and `ref: v2026.10.14` (v2026.10.12 and v2026.10.13 also build, without the later fixes; the component needs v2026.10.12 or newer since 2026.10.12.2). With a ref older than dm.3 the build stops with an error at `set_media_state_callback` - that is the check telling you the library is too old. Upstream changes are synced into the fork deliberately, so a new upstream release cannot break this build unannounced.
+**If your own YAML declares the `tesla-ble` component** (as in the example above), use the same `source` and `ref`. The v5-API library (darek-margas/tesla-ble `v2026.10.14`) no longer builds with this component.
 
 The component enables the ESP-IDF GATT client cache (`CONFIG_BT_GATTC_CACHE_NVS_FLASH`) itself; nothing to add.
 

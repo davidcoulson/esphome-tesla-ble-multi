@@ -1691,12 +1691,13 @@ int TeslaBLEVehicle::start_pairing() {
   pairing_started_ms_ = now;
   if (key_status_.on_pair_requested(now)) publish_key_status_();
 
-  vehicle_->send_command(
+  vehicle_->send_command_result(
       UniversalMessage_Domain_DOMAIN_VEHICLE_SECURITY, "Whitelist Add Key",
       [role_enum](TeslaBLE::Client *client, uint8_t *buf, size_t *len) {
         return client->build_white_list_message(
             role_enum, VCSEC_KeyFormFactor_KEY_FORM_FACTOR_CLOUD_KEY, buf, len);
-      });
+      },
+      nullptr);
 
   return 0;
 }
@@ -2793,7 +2794,7 @@ void TeslaBLEVehicle::handle_connection_lost() {
       // sessions (VCSEC + infotainment) survive until this car's next turn.
       // Nothing is sent meanwhile - every send path checks link_ready().
       // Drop any partial frame from the old link.
-      vehicle_->rx_buffer_.clear();
+      vehicle_->discard_partial_frame();
     } else {
       vehicle_->set_connected(false);
     }

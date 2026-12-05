@@ -7,5 +7,5 @@ esp32:
   framework:
     components:
       - name: tesla-ble
-        source: https://github.com/darek-margas/tesla-ble.git
-        ref: v2026.10.14  # our library: v5.2.0 + low power, keep accessory power, guest mode, overheat temperature, scheduled departure, media, wake fix, crash fix, log level, verified responses, upstream session/buffer/key fixes, pending command count, stricter sessions (roll back: v2026.10.13)
+        source: https://github.com/davidcoulson/tesla-ble.git
+        ref: v6-idf6  # yoziru/tesla-ble v6.5.0 + PSA crypto (yoziru#129, for ESP-IDF 6) + discard_partial_frame()
